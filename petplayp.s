@@ -35,6 +35,7 @@ petplay_init:
 
 	lda #1					;pattern voice
 	sta RSD_MODE
+	sta PET_PLAYER			;its timer interrupt took the PET's time
 
 	lda #$ff
 	sta <PP_IRQ_SR_COPY
@@ -75,6 +76,7 @@ petplay_done:
 	lda #0
 	sta PP_ACTIVE
 	sta RSD_MODE
+	sta PET_PLAYER
 	
 	jmp pp_set_wave		;jsr:rts
 	

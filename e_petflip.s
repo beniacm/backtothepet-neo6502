@@ -276,8 +276,7 @@ pf_all_three:
 	jmp @rotate
 	
 :
-	jsr check_marker
-	beq :-
+	jsr wait_marker			;Neo6502: was a check_marker loop; this one marks
 	
 	jmp e_fade
 

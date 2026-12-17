@@ -217,6 +217,7 @@ e_voice:
 
 @done:
 
+	jsr pet_mark			;Neo6502: the speech kept real time
 	cli
 	
 	jsr e_fade

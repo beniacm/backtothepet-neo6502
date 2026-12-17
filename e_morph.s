@@ -15,8 +15,7 @@ e_morph:
 	
 @loop:
 
-	jsr check_marker
-	beq @loop
+	jsr wait_marker			;Neo6502: was a check_marker loop; this one marks
 	
 	ldx MO_OFF
 	lda e_morph_seq,x

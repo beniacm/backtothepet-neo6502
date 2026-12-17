@@ -50,6 +50,7 @@ clear_screen:
 	
 wait_frame:
 
+	jsr pet_pace			;Neo6502: as late as the PET would be here
 	lda JIFFY
 :
 	cmp JIFFY
@@ -57,7 +58,7 @@ wait_frame:
 	
 	inc FRAME_CNT
 	
-	rts
+	jmp pet_mark			;jsr:rts
 	
 
 
@@ -85,7 +86,7 @@ wait_marker:
 :
 	jsr check_marker
 	beq :-
-	rts
+	jmp pet_mark			;jsr:rts
 	
 	
 	
@@ -93,7 +94,7 @@ wait_music_stop:
 :
 	lda PP_ACTIVE
 	bne :-
-	rts
+	jmp pet_mark			;jsr:rts
 	
 	
 	

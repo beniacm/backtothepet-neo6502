@@ -5,6 +5,10 @@
 ;           register) and a one bit stream (e_voice), see RSD_ below
 ;  60Hz     the firmware's frame interrupt: the handler counts JIFFY and runs
 ;           the music player, as the PET's interrupt did
+;  speed    the Neo's 6502 is several times faster. wait_frame first waits
+;           until the PET would have finished the work done since the last
+;           wait, counted in 6502 cycles by the firmware (a PET cycle took a
+;           microsecond), plus what the PET's interrupts and unpacking took
 
 NEO_CMD		= $ff00		; API: group, function, error, parameters
 NEO_FN		= $ff01
@@ -23,6 +27,8 @@ IRQ_VECTOR	= $fffe
 	jmp petplay_done		;$840f end of the music; the last scenes make their own sound
 	jmp b2p_start			;$8412 after the scroller: character set, seed, player
 	jmp b2p_key				;$8415 A = key pressed, or 0
+	jmp b2p_unpacked		;$8418 the PET took UNPACK16*16 cycles to unpack the next scene
+UNPACK16:	.word 0			;$841b
 
 ;-------------------------------------------------------------------------
 ; registers the firmware reads
@@ -49,6 +55,31 @@ RSD_CLOCK:		.word 0		;+10 counts stream bits
 RSD_VOLUME:		.byte 64	;+12
 
 OLD_IRQ:		.word 0
+
+PET_IRQ_CYCLES = 900		;the PET's kernal interrupt (clock, keyboard), a frame: an estimate
+PET_PLAYER:		.byte 0		;the player's timer interrupt is on (petplay_init .. petplay_done)
+
+CYC:			.dword 0	;6502 cycles run, and
+USEC:			.dword 0	;microseconds, from the firmware
+CYC0:			.dword 0	;the same at pet_mark
+USEC0:			.dword 0
+STOLEN:			.dword 0	;PET cycles that interrupts and unpacking took
+STOLEN0:		.dword 0
+BUSY:			.dword 0
+TMP4:			.dword 0
+IRQ_TMP:		.byte 0		;the interrupt's own
+
+;The player's T1 interrupt (pitches $100 and up) took 86 cycles every
+;2*(pitch+1): what that comes to in a frame, by pitch/32
+
+t1_load:
+	.repeat 128,I
+	.if I < 8
+	.word 0
+	.else
+	.word 716681/(I*32+17)
+	.endif
+	.endrepeat
 
 ;-------------------------------------------------------------------------
 ; API call: A = group, X = function, parameters already in place
@@ -98,6 +129,7 @@ b2p_init:
 	ldx #12
 	jsr neo_api
 
+	jsr pet_mark
 	cli
 	rts
 
@@ -141,6 +173,49 @@ irq_handler:
 	phy
 	stz NEO_CMD				;acknowledge it
 	inc JIFFY
+
+	clc						;what the PET's interrupts took this frame
+	lda STOLEN+0
+	adc #<PET_IRQ_CYCLES
+	sta STOLEN+0
+	lda STOLEN+1
+	adc #>PET_IRQ_CYCLES
+	sta STOLEN+1
+	bcc :+
+	inc STOLEN+2
+	bne :+
+	inc STOLEN+3
+:
+	lda PET_PLAYER
+	beq @nott1
+	lda PP_PITCH+1			;T1 on: pitch/32 picks the load
+	beq @nott1
+	asl a
+	asl a
+	asl a
+	sta IRQ_TMP
+	lda PP_PITCH+0
+	lsr a
+	lsr a
+	lsr a
+	lsr a
+	lsr a
+	ora IRQ_TMP
+	asl a
+	tay
+	clc
+	lda STOLEN+0
+	adc t1_load,y
+	sta STOLEN+0
+	lda STOLEN+1
+	adc t1_load+1,y
+	sta STOLEN+1
+	bcc @nott1
+	inc STOLEN+2
+	bne @nott1
+	inc STOLEN+3
+@nott1:
+
 	jsr pp_update
 	ply
 	plx
@@ -246,6 +321,136 @@ set_charset:
 	lda #>(CHARS+$400)
 :
 	sta RSC_REGS+4
+	rts
+
+;-------------------------------------------------------------------------
+; the PET's speed
+;-------------------------------------------------------------------------
+
+;CYC and USEC from the firmware. Keeps X and Y.
+
+pet_read:
+
+	phx
+	lda #1
+	ldx #13
+	jsr neo_api
+	ldx #7
+:
+	lda NEO_PARAM,x
+	sta CYC,x
+	dex
+	bpl :-
+	plx
+	rts
+
+;Now the PET would be waiting for something that happens in real time (a
+;frame, the music): work from here on is counted. Keeps A, X and Y.
+
+pet_mark:
+
+	pha
+	phx
+	jsr pet_read
+	ldx #7
+:
+	lda CYC,x
+	sta CYC0,x
+	dex
+	bpl :-
+	php
+	sei
+	ldx #3
+:
+	lda STOLEN,x
+	sta STOLEN0,x
+	dex
+	bpl :-
+	plp
+	plx
+	pla
+	rts
+
+;Wait until the PET would have done the work since pet_mark: as many
+;microseconds as cycles were run, plus what interrupts and unpacking took on
+;the PET. Keeps X and Y.
+
+pet_pace:
+
+	phx
+	jsr pet_read
+	sec
+	.repeat 4,I
+	lda CYC+I
+	sbc CYC0+I
+	sta BUSY+I
+	.endrepeat
+	php
+	sei
+	sec
+	.repeat 4,I
+	lda STOLEN+I
+	sbc STOLEN0+I
+	sta TMP4+I
+	.endrepeat
+	plp
+	clc
+	.repeat 4,I
+	lda BUSY+I
+	adc TMP4+I
+	sta BUSY+I
+	.endrepeat
+@wait:
+	sec						;USEC - USEC0 >= BUSY?
+	.repeat 4,I
+	lda USEC+I
+	sbc USEC0+I
+	sta TMP4+I
+	.endrepeat
+	sec
+	.repeat 4,I
+	lda TMP4+I
+	sbc BUSY+I
+	.endrepeat
+	bcs @done
+	jsr pet_read
+	bra @wait
+@done:
+	plx
+	rts
+
+;The next scene took UNPACK16*16 cycles to unpack on the PET.
+
+b2p_unpacked:
+
+	php
+	sei
+	lda UNPACK16+0
+	sta TMP4+0
+	lda UNPACK16+1
+	sta TMP4+1
+	stz TMP4+2
+	ldx #4					;*16
+:
+	asl TMP4+0
+	rol TMP4+1
+	rol TMP4+2
+	dex
+	bne :-
+	clc
+	lda STOLEN+0
+	adc TMP4+0
+	sta STOLEN+0
+	lda STOLEN+1
+	adc TMP4+1
+	sta STOLEN+1
+	lda STOLEN+2
+	adc TMP4+2
+	sta STOLEN+2
+	bcc :+
+	inc STOLEN+3
+:
+	plp
 	rts
 
 ;-------------------------------------------------------------------------

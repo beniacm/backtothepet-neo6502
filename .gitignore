@@ -1,2 +1,5 @@
 out/
 res/voice_neo.bin
+video/rec.*
+video/*.mp4
+video/*.log

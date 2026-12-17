@@ -29,6 +29,7 @@ IRQ_VECTOR	= $fffe
 	jmp b2p_key				;$8415 A = key pressed, or 0
 	jmp b2p_unpacked		;$8418 the PET took UNPACK16*16 cycles to unpack the next scene
 UNPACK16:	.word 0			;$841b
+FRAMES:		.word 0			;$841d frame interrupts since b2p_init (b2p-log)
 
 ;-------------------------------------------------------------------------
 ; registers the firmware reads
@@ -173,6 +174,10 @@ irq_handler:
 	phy
 	stz NEO_CMD				;acknowledge it
 	inc JIFFY
+	inc FRAMES+0
+	bne :+
+	inc FRAMES+1
+:
 
 	clc						;what the PET's interrupts took this frame
 	lda STOLEN+0

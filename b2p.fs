@@ -54,28 +54,29 @@ variable b2p-on   0 b2p-on !
     b2p-stop page  type ."  ?" cr  true abort" B2P: CANNOT LOAD"
   then 2drop ;
 
-\ When each scene started, in hundredths of a second from the first:
-\ b2p-times prints them, to compare runs
-1 1 api: b2p-ticks ;in 0 w, ;api
-create b2p-log  10 cells allot   variable b2p-n
-: b2p-stamp ( -- )
-  b2p-n @ 10 < if  b2p-ticks b2p-log b2p-n @ cells + !  1 b2p-n +!  then ;
+\ When each music part (m) and scene (s) started, in frames: b2p-times
+\ prints them, to check one run against another
+create b2p-log  40 cells allot   variable b2p-n
+: b2p-stamp ( tag -- )
+  b2p-n @ 20 < if
+    b2p-base 1d + @ swap  b2p-log b2p-n @ 2* cells + 2!  1 b2p-n +!
+  else drop then ;
 : b2p-times ( -- )
   base @ decimal  b2p-n @ 0 ?do
-    b2p-log i cells + @ b2p-log @ - 6 u.r  i 7 mod 6 = if cr then
+    b2p-log i 2* cells + 2@ emit u.  i 7 mod 6 = if cr then
   loop cr  base ! ;
 
 : scene ( c-addr u addr unpack -- )
   >r dup >r b2p-load  r> r>
   b2p-base 1b + !  b2p-base 18 + b2p-call   \ the PET's unpacking time
-  b2p-stamp b2p-call ;
+  [char] s b2p-stamp b2p-call ;
 
 create music-name  0b allot
 s" b2pmus0.bin" music-name swap move
 : music ( n -- )                      \ packed, unpacked by the base
   [char] 0 + music-name 6 + c!
   music-name 0b scene-lo b2p-load
-  b2p-base 6 + b2p-call ;
+  b2p-base 6 + b2p-call  [char] m b2p-stamp ;
 
 : wait-marker ( -- )   b2p-base 9 + b2p-call ;
 : wait-stop ( -- )     b2p-base 0c + b2p-call ;

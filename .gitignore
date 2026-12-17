@@ -3,3 +3,9 @@ res/voice_neo.bin
 video/rec.*
 video/*.mp4
 video/*.log
+video/*.mkv
+video/*.pcm
+video/*.png
+video/*.log
+video/pieces.txt
+memory.dump

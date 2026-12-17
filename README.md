@@ -73,11 +73,11 @@ It prints each file and how long it took, about five minutes in all on a
 Neo6502kbd, and starts the demo. With the WiFi adapter, `make serve` also
 offers these files, and `fetch b2pdev.fs fload b2pdev.fs` gets them all.
 
-Tali Forth from the `neo6502-neo-executable` branch of
-<https://github.com/beniacm/TaliForth2> builds it about twice as fast as
-v1.3: it reads a number without first looking for it among the
-dictionary's words, and the assembler has some 1900 labels. v1.3 builds the
-same files, more slowly.
+Tali Forth v1.4 (<https://github.com/beniacm/TaliForth2/releases/tag/neo6502-v1.4>)
+builds it about twice as fast as v1.3: it reads a number without first
+looking for it among the dictionary's words, and the assembler has some
+1900 labels. v1.3 builds the same files, more slowly. v1.4 also has the
+firmware this demo needs.
 
 To make `forth/` again from the `.s` files:
 

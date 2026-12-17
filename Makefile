@@ -1,0 +1,60 @@
+# Back to the PET (Shiru, 2023), Neo6502 port. Local only: the demo has no
+# licence for redistribution, and the character set is a ROM dump.
+#
+#   make            everything into out/
+#   make disk       and onto the PC link's disk image
+
+OUT     = out
+ROMS    = ../../roms/pet
+DISK    = ../../neolink/neodisk.img
+
+HIGH2   = e_scroll e_matrix e_timeline
+HIGH1   = e_title e_floor e_maze e_checkers e_checkmate
+NORMAL  = e_petflip e_waves e_greets e_morph e_bump e_voice e_noise
+SCENES  = $(HIGH2) $(HIGH1) $(NORMAL)
+MUSIC   = $(foreach n,0 1 2 3 4 5 6 7,$(OUT)/b2pmus$(n).bin)
+
+BASESRC = base.s neo.s shared.s zx02-small.s petplayp.s e_fade.s
+
+all: $(OUT)/b2pbase.bin $(SCENES:%=$(OUT)/%.bin) $(MUSIC) $(OUT)/b2pchar.bin $(OUT)/b2p.fs
+
+$(OUT):
+	mkdir -p $(OUT)
+
+$(OUT)/b2pbase.bin: $(BASESRC) base.cfg | $(OUT)
+	echo '	.include "base.s"' > $(OUT)/b2pbase.s
+	ca65 -I . -o $(OUT)/b2pbase.o $(OUT)/b2pbase.s
+	ld65 -C base.cfg -o $@ -m $(OUT)/b2pbase.map -Ln $(OUT)/b2pbase.lbl $(OUT)/b2pbase.o
+
+# A scene: the base again (not written out), then the scene
+$(OUT)/%.bin: %.s $(BASESRC) scene.cfg res/voice_neo.bin | $(OUT)
+	printf '\t.include "base.s"\n.segment "SCENE"\n\t.include "%s.s"\n' $* > $(OUT)/$*_main.s
+	ca65 -I . -o $(OUT)/$*.o $(OUT)/$*_main.s
+	ld65 -C scene.cfg -D __SCENE__=$(SCENE_$*) -o $@ $(OUT)/$*.o
+
+$(foreach s,$(HIGH2),$(eval SCENE_$(s) = 0x7610))
+$(foreach s,$(HIGH1),$(eval SCENE_$(s) = 0x6c00))
+$(foreach s,$(NORMAL),$(eval SCENE_$(s) = 0x6450))
+
+# The speech as the PET's CB2 gave it out: e_voice's play loop sent the
+# inverse of each bit, except that bit 5's always came out low; up to the
+# stop byte, $a1.
+res/voice_neo.bin: res/voice.bin
+	python3 -c "import sys; d=open(sys.argv[1],'rb').read(); d=d[:d.index(0xa1)]; open(sys.argv[2],'wb').write(bytes((~b) & 0xdf for b in d))" $< $@
+
+$(OUT)/b2pmus%.bin: res/music_%.pm2.zx02 | $(OUT)
+	cp $< $@
+
+$(OUT)/b2pchar.bin: $(ROMS)/characters-2.901447-10.bin | $(OUT)
+	cp $< $@
+
+$(OUT)/b2p.fs: b2p.fs | $(OUT)
+	cp $< $@
+
+disk: all
+	for f in $(OUT)/*.bin $(OUT)/b2p.fs; do mcopy -o -i $(DISK) $$f ::; done
+
+clean:
+	rm -rf $(OUT) res/voice_neo.bin
+
+.PHONY: all disk clean

@@ -2,14 +2,16 @@
 # hdmi.sh: the same run on the real board over the PC link, captured from its
 # HDMI (640x480, 60 frames a second, lossless) into board.mkv
 set -u
-NEO=${NEO:-/home/me/projects/neo6502}
-L="$NEO/neovenv/bin/python $NEO/neolink/neolink.py"
+# Needs the PC link (neolink.py serve, from the firmware's pclink/) with the
+# demo on its disk image, and a capture card at $VIDEO.
+L="python3 ${NEOLINK:?neolink.py, from neo6502-firmware/pclink}"
+VIDEO=${VIDEO:-/dev/video0}
 HERE=$(cd $(dirname $0) && pwd)
 rm -f $HERE/board.mkv
 $L reset > /dev/null                           # power-on, Tali, autoexec
 sleep 0.3                                      # the capture card keeps the old picture
 ffmpeg -hide_banner -loglevel error -y -f v4l2 -input_format yuyv422 -video_size 640x480 \
-       -framerate 60 -i /dev/video0 -c:v ffv1 $HERE/board.mkv < /dev/null &
+       -framerate 60 -i $VIDEO -c:v ffv1 $HERE/board.mkv < /dev/null &
 ff=$!                                          # unless it starts after the reset
 sleep 9
 typeit() { local s="$1" i; for ((i=0; i<${#s}; i++)); do $L type -n "${s:i:1}"; sleep 0.05; done; $L key enter; }

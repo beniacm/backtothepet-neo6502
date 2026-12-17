@@ -3,15 +3,15 @@
 # and back to Tali's prompt, recorded frame by frame (picture and sound in
 # step) and made into back2pet-neo6502.mp4 (1440x1080, 4:3 as the Neo's HDMI).
 #
-# Needs: the emulator (neo6502-firmware/bin/neo), Xvfb, ffmpeg, and the
-# emutest key driver; a storage folder with Tali (autoexec.neo), an
-# autoexec.fs that loads neo-more.fs, and the demo (make in ..).
+# Needs: the emulator (EMU=, neo6502-firmware/bin/neo), Xvfb, ffmpeg,
+# python-xlib for drive.py; a storage folder (STORE=) with Tali
+# (autoexec.neo), an autoexec.fs that loads neo-more.fs, and the demo (out/*).
+# Made for the video's sound; sync.py puts it in step with hdmi.sh's picture.
 set -eu
 HERE=$(cd $(dirname $0) && pwd)
-NEO=${NEO:-/home/me/projects/neo6502}
-EMU=${EMU:-$NEO/neo6502-firmware/bin/neo}
-DRIVE="$NEO/neovenv/bin/python $NEO/emutest/drive.py"
-STORE=${STORE:-$NEO/autotest/b2p}
+EMU=${EMU:?the emulator: neo6502-firmware/bin/neo}
+DRIVE="python3 $HERE/drive.py"                 # needs python-xlib
+STORE=${STORE:?a storage folder: Tali, autoexec.fs, neo-more.fs and out/*}
 OUT=${OUT:-$HERE/rec}
 export DISPLAY=${XD:-:96}
 pgrep -f "Xvfb $DISPLAY " >/dev/null || { Xvfb $DISPLAY -screen 0 1280x1024x24 >/dev/null 2>&1 & sleep 1; }

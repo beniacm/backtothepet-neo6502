@@ -9,3 +9,4 @@ video/*.png
 video/*.log
 video/pieces.txt
 memory.dump
+__pycache__/

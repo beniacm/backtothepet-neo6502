@@ -1,12 +1,15 @@
-# Back to the PET (Shiru, 2023), Neo6502 port. Local only: the demo has no
-# licence for redistribution, and the character set is a ROM dump.
+# Back to the PET (shiru8bit, 2023), Neo6502 port.
 #
-#   make            everything into out/
-#   make disk       and onto the PC link's disk image
+#   make            everything into out/: copy that onto the USB stick
+#   make disk       and onto the PC link's disk image (DISK=)
+#   make serve      and offer it to the WiFi FETCH (SERVE=)
+#
+# The PET's character ROM is not included: give your own copy of
+# characters-2.901447-10.bin as CHARROM=.
 
 OUT     = out
-ROMS    = ../../roms/pet
-DISK    = ../../neolink/neodisk.img
+CHARROM ?= ../../roms/pet/characters-2.901447-10.bin
+DISK    ?= ../../neolink/neodisk.img
 
 HIGH2   = e_scroll e_matrix e_timeline
 HIGH1   = e_title e_floor e_maze e_checkers e_checkmate
@@ -45,8 +48,9 @@ res/voice_neo.bin: res/voice.bin
 $(OUT)/b2pmus%.bin: res/music_%.pm2.zx02 | $(OUT)
 	cp $< $@
 
-$(OUT)/b2pchar.bin: $(ROMS)/characters-2.901447-10.bin | $(OUT)
-	cp $< $@
+$(OUT)/b2pchar.bin: | $(OUT)
+	@test -f "$(CHARROM)" || { echo "Needs the PET character ROM: make CHARROM=path/to/characters-2.901447-10.bin"; exit 1; }
+	cp "$(CHARROM)" $@
 
 $(OUT)/b2p.fs: b2p.fs | $(OUT)
 	cp $< $@
@@ -60,7 +64,7 @@ clean:
 .PHONY: all disk clean
 
 # Offer it on the local file server (neo-serve), for the WiFi FETCH
-SERVE   = ../../neo-serve/files
+SERVE   ?= ../../neo-serve/files
 serve: all
 	for f in $(OUT)/*.bin $(OUT)/b2p.fs b2pget.fs; do ln -sf $(abspath $$f) $(SERVE)/; done
 .PHONY: serve

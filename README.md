@@ -4,7 +4,7 @@ A port of the Commodore PET 4032 demo *Back to the PET* to the Olimex
 Neo6502 and Neo6502kbd, run from Tali Forth 2.
 
 The original demo (code, graphics and music) is by **shiru8bit**
-(<https://shiru.untergrund.net/>). All of the work this port rests on is
+(<http://shiru.untergrund.net/>). All of the work this port rests on is
 theirs; what follows is only the business of moving it to another machine.
 
 The Neo6502 port is by **beniacm**, written with **Claude Opus 5.5**.
@@ -184,7 +184,7 @@ frames *from* to *to* (the build: no sound yet) in that many seconds.
 ## Credits
 
 - **shiru8bit**: the original PET demo, and everything that makes it worth
-  porting: <https://shiru.untergrund.net/>
+  porting: <http://shiru.untergrund.net/>
 - **beniacm**: the Neo6502 port, written with Claude Opus 5.5.
 - **Daniel Serpell**: ZX02, the compressor the original used and this still
   unpacks with, itself based on Einar Saukas's ZX0.

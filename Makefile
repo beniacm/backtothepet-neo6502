@@ -58,3 +58,9 @@ clean:
 	rm -rf $(OUT) res/voice_neo.bin
 
 .PHONY: all disk clean
+
+# Offer it on the local file server (neo-serve), for the WiFi FETCH
+SERVE   = ../../neo-serve/files
+serve: all
+	for f in $(OUT)/*.bin $(OUT)/b2p.fs b2pget.fs; do ln -sf $(abspath $$f) $(SERVE)/; done
+.PHONY: serve

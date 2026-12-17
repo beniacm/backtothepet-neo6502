@@ -15,7 +15,7 @@ HIGH2   = e_scroll e_matrix e_timeline
 HIGH1   = e_title e_floor e_maze e_checkers e_checkmate
 NORMAL  = e_petflip e_waves e_greets e_morph e_bump e_voice e_noise
 SCENES  = $(HIGH2) $(HIGH1) $(NORMAL)
-MUSIC   = $(foreach n,0 1 2 3 4 5 6 7,$(OUT)/b2pmus$(n).bin)
+MUSIC   = $(foreach n,0 1 2 3 4 5 6 7,$(OUT)/music_$(n).pm2.zx02)
 
 BASESRC = base.s neo.s shared.s zx02-small.s petplayp.s e_fade.s
 
@@ -45,7 +45,7 @@ $(foreach s,$(NORMAL),$(eval SCENE_$(s) = 0x6450))
 res/voice_neo.bin: res/voice.bin
 	python3 -c "import sys; d=open(sys.argv[1],'rb').read(); d=d[:d.index(0xa1)]; open(sys.argv[2],'wb').write(bytes((~b) & 0xdf for b in d))" $< $@
 
-$(OUT)/b2pmus%.bin: res/music_%.pm2.zx02 | $(OUT)
+$(OUT)/music_%.pm2.zx02: res/music_%.pm2.zx02 | $(OUT)
 	cp $< $@
 
 $(OUT)/b2pchar.bin: | $(OUT)
@@ -56,7 +56,7 @@ $(OUT)/b2p.fs: b2p.fs | $(OUT)
 	cp $< $@
 
 disk: all
-	for f in $(OUT)/*.bin $(OUT)/b2p.fs; do mcopy -o -i $(DISK) $$f ::; done
+	for f in $(OUT)/*.bin $(OUT)/*.zx02 $(OUT)/b2p.fs; do mcopy -o -i $(DISK) $$f ::; done
 
 clean:
 	rm -rf $(OUT) res/voice_neo.bin
@@ -66,5 +66,6 @@ clean:
 # Offer it on the local file server (neo-serve), for the WiFi FETCH
 SERVE   ?= ../../neo-serve/files
 serve: all
-	for f in $(OUT)/*.bin $(OUT)/b2p.fs b2pget.fs; do ln -sf $(abspath $$f) $(SERVE)/; done
+	for f in $(OUT)/*.bin $(OUT)/*.zx02 $(OUT)/b2p.fs b2pget.fs; do ln -sf $(abspath $$f) $(SERVE)/; done
+	for f in forth/*.fs res/*.bin res/*.zx02 b2pdev.fs; do ln -sf $(abspath $$f) $(SERVE)/; done
 .PHONY: serve

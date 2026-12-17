@@ -71,11 +71,11 @@ create b2p-log  40 cells allot   variable b2p-n
   b2p-base 1b + !  b2p-base 18 + b2p-call   \ the PET's unpacking time
   [char] s b2p-stamp b2p-call ;
 
-create music-name  0b allot
-s" b2pmus0.bin" music-name swap move
+create music-name  10 allot
+s" music_0.pm2.zx02" music-name swap move
 : music ( n -- )                      \ packed, unpacked by the base
   [char] 0 + music-name 6 + c!
-  music-name 0b scene-lo b2p-load
+  music-name 10 scene-lo b2p-load
   b2p-base 6 + b2p-call  [char] m b2p-stamp ;
 
 : wait-marker ( -- )   b2p-base 9 + b2p-call ;

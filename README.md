@@ -9,6 +9,11 @@ theirs; what follows is only the business of moving it to another machine.
 
 The Neo6502 port is by **beniacm**, written with **Claude Opus 5.5**.
 
+It can also be built on the Neo6502 itself, by Tali Forth: `forth/` has the
+demo's sources as Forth for a 65C02 meta assembler written in Forth, and
+`fload b2pbuild.fs` assembles all of it (in about five minutes) and runs it.
+See *Building on the Neo6502*.
+
 `video/` makes a video of it running on a Neo6502kbd, from power-on to the
 demo and back to the Forth prompt: picture from the board's HDMI, sound from
 the emulator (the board has no HDMI audio), put in step as described under
@@ -42,6 +47,41 @@ The demo runs through and ends on its last scene until a key is pressed,
 then gives the prompt back. With an ESP32 as WiFi adapter (see Tali's
 `examples/neo6502`), `make serve SERVE=folder` offers the files to a file
 server and `fetch b2pget.fs fload b2pget.fs` gets them all onto the stick.
+
+## Building on the Neo6502
+
+The same binaries, byte for byte, can be made on the Neo6502 by Tali Forth,
+with no PC tools. `forth/asm.fs` is a two-pass 65C02 assembler in Forth, and
+Forth is its macro language: a label is a word, an expression is Forth, a
+`.repeat` is a `DO LOOP`. `forth/base.fs` and `forth/e_*.fs` are the demo's
+ca65 sources turned into Forth by `tools/s2fs.py`, line for line with their
+comments; `forth/b2pbuild.fs` assembles the base and each scene in turn,
+saves them to the stick, forgets the assembler and runs the demo.
+
+Onto the stick, in one folder, go:
+
+- `forth/*.fs` and `b2p.fs`;
+- the data files: `res/*.bin` and `res/music_*.pm2.zx02`;
+- `b2pchar.bin`, the character set made from your own ROM
+  (`make out/b2pchar.bin CHARROM=...`).
+
+Then, in Tali (with `neo-more.fs` loaded):
+
+    fload b2pbuild.fs
+
+It prints each file and how long it took, about five minutes in all on a
+Neo6502kbd, and starts the demo. With the WiFi adapter, `make serve` also
+offers these files, and `fetch b2pdev.fs fload b2pdev.fs` gets them all.
+
+Tali Forth from the `neo6502-neo-executable` branch of
+<https://github.com/beniacm/TaliForth2> builds it about twice as fast as
+v1.3: it reads a number without first looking for it among the
+dictionary's words, and the assembler has some 1900 labels. v1.3 builds the
+same files, more slowly.
+
+To make `forth/` again from the `.s` files:
+
+    python3 tools/s2fs.py tools/taliwords.txt forth
 
 ## How it is put together
 
@@ -117,10 +157,18 @@ about a sixth flatter than on a PET.
   (`align.py` matches the pictures), and puts each music part of the
   emulator's sound where it started on the board. `mix.sh` encodes it.
 
+For the video of the build: `CMD="fload b2pbuild.fs" LEN=545 ./hdmi.sh`
+types that instead, and `FAST="from to seconds" ./mix.sh` plays board
+frames *from* to *to* (the build: no sound yet) in that many seconds.
+
 ## Files
 
     b2p.fs              the Forth side: loading, scene order, music parts
     b2pget.fs           fetch every file over WiFi
+    b2pdev.fs           fetch the Forth sources and data over WiFi
+    forth/asm.fs        the 65C02 meta assembler, in Forth
+    forth/b2pbuild.fs   build everything on the Neo6502, then run it
+    forth/*.fs          the demo's sources as Forth (made by tools/s2fs.py)
     base.s, base.cfg    the base, at $8400
     neo.s               jump table and the Neo glue: screen, sound, IRQ, pacing
     shared.s            the PET's shared code (wait_frame, markers, ...)
@@ -128,7 +176,9 @@ about a sixth flatter than on a PET.
     zx02-small.s        the ZX02 unpacker
     e_*.s, scene.cfg    the fifteen effects, from the PET sources
     res/                graphics, music and speech, from the PET release
-    tools/              scene unpack timing, from the original program
+    tools/              scene unpack timing, from the original program;
+                        s2fs.py, the ca65-to-Forth converter, with the
+                        list of Tali's words and of the 65C02 opcodes
     video/              capture, recording and mixing
 
 ## Credits
@@ -138,5 +188,6 @@ about a sixth flatter than on a PET.
 - **beniacm**: the Neo6502 port, written with Claude Opus 5.5.
 - **Daniel Serpell**: ZX02, the compressor the original used and this still
   unpacks with, itself based on Einar Saukas's ZX0.
-- **Scot W. Stevenson, Sam Colwell, Patrick Surry and others**: Tali Forth 2.
+- **Scot W. Stevenson, Sam Colwell, Patrick Surry and others**: Tali Forth 2,
+  whose assembler's mnemonics `asm.fs` uses.
 - **Paul Robson** and Olimex: the Neo6502 and its firmware.

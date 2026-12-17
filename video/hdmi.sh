@@ -15,7 +15,8 @@ ffmpeg -hide_banner -loglevel error -y -f v4l2 -input_format yuyv422 -video_size
 ff=$!                                          # unless it starts after the reset
 sleep 9
 typeit() { local s="$1" i; for ((i=0; i<${#s}; i++)); do $L type -n "${s:i:1}"; sleep 0.05; done; $L key enter; }
-typeit "fload b2p.fs back-to-the-pet"
+# CMD="fload b2pbuild.fs" LEN=545: build it on the Neo first (about 5 minutes)
+typeit "${CMD:-fload b2p.fs back-to-the-pet}"
 sleep ${LEN:-235}
 $L key space
 sleep 2

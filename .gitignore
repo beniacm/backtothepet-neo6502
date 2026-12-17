@@ -10,3 +10,4 @@ video/*.log
 video/pieces.txt
 memory.dump
 __pycache__/
+video/demo-start.txt

@@ -72,6 +72,8 @@ Then, in Tali (with `neo-more.fs` loaded):
 It prints each file and how long it took, about five minutes in all on a
 Neo6502kbd, and starts the demo. With the WiFi adapter, `make serve` also
 offers these files, and `fetch b2pdev.fs fload b2pdev.fs` gets them all.
+Type `-wifi` before `fload b2pbuild.fs`: the build needs the memory that
+`wifi.fs` takes, and says so if it is still loaded.
 
 Tali Forth v1.4 (<https://github.com/beniacm/TaliForth2/releases/tag/neo6502-v1.4>)
 builds it about twice as fast as v1.3: it reads a number without first

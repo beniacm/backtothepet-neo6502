@@ -1300,6 +1300,7 @@ l: pf_edge_zoom  \ 6 frames 3x10 from full height to empty
   $42 db $20 db $5d db $20 db $20 db $20 db $20 db $20 db $20 db $20 db $20 db $20 db $20 db $20 db $20 db $20 db $20 db $20 db
 
   fload petflip.fs
+  fload petflip2.fs
 
 l: pf_picture_1
   s" picture_1.bin" incbin

@@ -710,6 +710,8 @@ l: w_fill_xoff
 
 
   fload waves.fs
+  fload waves2.fs
+  fload waves3.fs
 
 l: w_multable_ptr_l
   :noname 20 0 do

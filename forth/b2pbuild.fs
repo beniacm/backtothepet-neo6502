@@ -7,6 +7,11 @@
 \   fload b2p.fs back-to-the-pet
 
 marker -b2pbuild
+\ wifi.fs takes 8 KB that the labels need: it must be gone first
+: b2p-room ( -- )
+  s" -wifi" forth-wordlist search-wordlist  dup if nip then
+  abort" B2P: wifi.fs is loaded, type -wifi first" ;
+b2p-room
 fload asm.fs
 decimal
 asm-wl >order
@@ -15,6 +20,7 @@ variable scene-at                         \ where the scene being built runs
 \ A scene is written to $8000-$9DFF (free while building, b2pbase.bin
 \ being saved by then), so that labels may fill the dictionary up to $8000
 $8000 constant scene-buf   variable scene-load   scene-buf scene-load !
+scene-buf labels-end !     \ (with wifi.fs still loaded they do not fit: -wifi)
 2 constant startup-seg   3 constant code-seg   4 constant scene-seg   \ base.fs's
 1 1 api: build-ticks ;in 0 w, ;api
 

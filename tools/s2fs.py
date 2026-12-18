@@ -616,6 +616,36 @@ def main():
                     t = re.sub(r'^(\s*)fload %s$' % re.escape(fsname(f)),
                                lambda m: '%sfload %s\n%s%s' % (m.group(1), fsname(f), m.group(1), last), t, flags=re.M)
                     open(p2, 'w').write(t)
+    # fetch (wifi.fs) downloads a file whole into free RAM, about 29 KB with
+    # wifi.fs loaded: an included file over 20 KB is cut into parts, at a
+    # line outside any :NONAME, and its parent loads them one after another
+    LIMIT = 20000
+    for g, f in order:
+        if not f.startswith('res/'):
+            continue
+        name = fsname(f)
+        path = os.path.join(OUT, name)
+        lines = open(path).read().split('\n')
+        parts, cur, size, depth = [], [], 0, 0
+        for l in lines:
+            if size + len(l) + 1 > LIMIT and depth == 0 and cur:
+                parts.append(cur)
+                cur, size = [], 0
+            cur.append(l)
+            size += len(l) + 1
+            depth += l.count(':noname') - l.count('; execute')
+        parts.append(cur)
+        names = [name] + [name.replace('.fs', '%d.fs' % (i + 1)) for i in range(1, len(parts))]
+        for i, (n, part) in enumerate(zip(names, parts)):
+            head = ['\\ %s - part %d of %d of %s' % (n, i + 1, len(parts), fsname(f).replace('.fs', '.s'))] if i else []
+            open(os.path.join(OUT, n), 'w').write('\n'.join(head + part) + ('' if i + 1 == len(parts) else '\n'))
+        if len(parts) > 1:
+            for g2, f2 in order:
+                p2 = os.path.join(OUT, fsname(f2))
+                t = open(p2).read()
+                t = re.sub(r'^([ \t]*)fload %s$' % re.escape(name),
+                           lambda m: '\n'.join('%sfload %s' % (m.group(1), n) for n in names), t, flags=re.M)
+                open(p2, 'w').write(t)
     print('labels and constants:', len(c.used))
 
 

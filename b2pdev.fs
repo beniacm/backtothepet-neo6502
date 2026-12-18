@@ -1,5 +1,5 @@
 \ b2pdev.fs - fetch the Forth sources of Back to the PET, to build it on the Neo:
-\   fetch b2pdev.fs   fload b2pdev.fs   then: fload b2pbuild.fs
+\   fetch b2pdev.fs   fload b2pdev.fs   then: -wifi  fload b2pbuild.fs
 fetch neo-more.fs
 fetch b2p.fs
 fetch b2pchar.bin
@@ -23,9 +23,12 @@ fetch e_title.fs
 fetch e_voice.fs
 fetch e_waves.fs
 fetch neo.fs
+fetch petflip2.fs
 fetch petflip.fs
 fetch petplayp.fs
 fetch shared.fs
+fetch waves2.fs
+fetch waves3.fs
 fetch waves.fs
 fetch zx02.fs
 fetch bump.bin
@@ -50,4 +53,4 @@ fetch music_4.pm2.zx02
 fetch music_5.pm2.zx02
 fetch music_6.pm2.zx02
 fetch music_7.pm2.zx02
-.( Sources fetched: fload b2pbuild.fs builds the demo, then runs it) cr
+.( Sources fetched: -wifi  then  fload b2pbuild.fs  builds the demo and runs it) cr

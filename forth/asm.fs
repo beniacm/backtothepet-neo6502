@@ -69,7 +69,11 @@ variable seg         create segs  40 cells allot   segs 40 cells erase
   dup cell+ @ if @ exit then  drop
   pass @ 1 = if there @ exit then
   true s" undefined label" asm-error ;
-: lab-new ( "name" -- pfa )   create here 0 , 0 , 0 ,  does> lab@ ;
+\ Labels must stay below LABELS-END: e.g. where a segment's bytes are written
+variable labels-end   $ffff labels-end !
+: lab-new ( "name" -- pfa )
+  here 40 + labels-end @ u> abort" asm: no room for more labels"
+  create here 0 , 0 , 0 ,  does> lab@ ;
 : lab-find ( "name" -- pfa )
   >in @ parse-name labels-wl search-wordlist
   if nip >body else >in ! lab-new then ;
